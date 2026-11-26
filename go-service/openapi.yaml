@@ -1,0 +1,174 @@
+openapi: 3.0.3
+info:
+  title: courses-api
+  description: Go-сервис каталога онлайн-курсов и расчёта итогов заказа.
+  version: "1.0"
+servers:
+  - url: http://localhost:8091
+tags:
+  - name: courses
+  - name: orders
+paths:
+  /ping:
+    get:
+      summary: health-check
+      responses:
+        "200":
+          description: сервис жив
+  /courses:
+    get:
+      tags: [courses]
+      summary: все курсы каталога
+      responses:
+        "200":
+          description: массив курсов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+    post:
+      tags: [courses]
+      summary: добавить курс
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewCourse"
+      responses:
+        "201":
+          description: курс добавлен, в ответе присвоенный id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "422":
+          $ref: "#/components/responses/Invalid"
+  /courses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [courses]
+      summary: курс по id
+      responses:
+        "200":
+          description: найден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "400":
+          description: id не число
+        "404":
+          description: нет такого курса
+  /analyze:
+    post:
+      tags: [orders]
+      summary: сумма заказа, число позиций, средняя строка и топ-3 позиции
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "200":
+          description: итоги
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderSummary"
+        "422":
+          $ref: "#/components/responses/Invalid"
+components:
+  responses:
+    Invalid:
+      description: тело не прошло валидацию
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+  schemas:
+    NewCourse:
+      type: object
+      required: [title, teacher, price]
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 100
+        teacher:
+          type: string
+          minLength: 2
+          maxLength: 100
+        price:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+    Course:
+      allOf:
+        - $ref: "#/components/schemas/NewCourse"
+        - type: object
+          properties:
+            id:
+              type: integer
+    OrderLine:
+      type: object
+      required: [name, qty]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        qty:
+          type: integer
+          minimum: 1
+    OrderRequest:
+      type: object
+      required: [customer, lines]
+      properties:
+        customer:
+          type: string
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/OrderLine"
+    OrderSummary:
+      type: object
+      properties:
+        customer:
+          type: string
+        total:
+          type: number
+        item_count:
+          type: integer
+        average_line:
+          type: number
+        top:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              total:
+                type: number
