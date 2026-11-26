@@ -1,0 +1,45 @@
+# Три сервиса в общей сети school-net; py-service обращается к Go по имени go-service.
+name: online-school
+
+x-limits: &limits
+  cpus: "0.50"
+  mem_limit: 256m
+  pids_limit: 128
+  restart: unless-stopped
+  networks: [school-net]
+
+services:
+  go-service:
+    <<: *limits
+    build:
+      context: ./go-service
+      dockerfile: ../docker/go.Dockerfile
+    environment:
+      ADDR: ":8091"
+    ports: ["8091:8091"]
+
+  py-service:
+    <<: *limits
+    build:
+      context: ./py-service
+      dockerfile: ../docker/python.Dockerfile
+    environment:
+      GO_SERVICE_URL: http://go-service:8091
+    ports: ["8092:8092"]
+    depends_on:
+      go-service:
+        condition: service_healthy
+
+  rust-service:
+    <<: *limits
+    build:
+      context: ./rust-service
+      dockerfile: ../docker/rust.Dockerfile
+    environment:
+      PORT: "8093"
+      GREETING: ${GREETING:-hello}
+    ports: ["8093:8093"]
+
+networks:
+  school-net:
+    name: school-net
