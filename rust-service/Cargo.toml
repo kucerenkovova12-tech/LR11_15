@@ -1,0 +1,11 @@
+[package]
+name = "rust-service"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# зависимостей нет: HTTP разбираю вручную на std::net
+
+[profile.release]
+opt-level = "s"
+strip = true
